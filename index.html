@@ -173,7 +173,40 @@
       <table>
         <tbody id="annual-body"></tbody>
       </table>
-      <p class="note">※ 決算書の「売上（収入）金額」「仕入金額」「経費」各欄へ転記するための集計です。減価償却費・専従者給与などは含まれていません。</p>
+      <p class="note">※ 決算書の「売上（収入）金額」「仕入金額」「経費」各欄へ転記するための集計です。棚卸高・減価償却費・専従者給与は下の「追加項目」で入力すると反映されます。</p>
+    </div>
+    <div class="card no-print">
+      <h2>決算書の追加項目（年1回だけ入力）</h2>
+      <div class="field">
+        <label>期首棚卸高（1月1日の在庫の金額）</label>
+        <input type="text" class="amount" id="ex-opening" inputmode="numeric" placeholder="0" oninput="formatAmount(this)">
+      </div>
+      <div class="field">
+        <label>期末棚卸高（12月31日の在庫の金額）</label>
+        <input type="text" class="amount" id="ex-closing" inputmode="numeric" placeholder="0" oninput="formatAmount(this)">
+      </div>
+      <div class="field">
+        <label>減価償却費（設備などの償却額）</label>
+        <input type="text" class="amount" id="ex-depr" inputmode="numeric" placeholder="0" oninput="formatAmount(this)">
+      </div>
+      <div class="field">
+        <label>専従者給与（家族への給与）</label>
+        <input type="text" class="amount" id="ex-family" inputmode="numeric" placeholder="0" oninput="formatAmount(this)">
+      </div>
+      <button class="btn" onclick="saveExtra()">追加項目を保存する</button>
+      <p class="note">分からない項目は0のままで大丈夫です。保存すると上の転記表に反映されます。</p>
+    </div>
+    <div class="card no-print">
+      <h2>青色申告までの流れ</h2>
+      <ol class="note" style="font-size:18px;color:var(--ink);padding-left:1.4em;margin:0;">
+        <li><b>1月〜12月</b>：売上・仕入れ・経費をこの帳簿に入力。領収書は月ごとに封筒へ。</li>
+        <li><b>12月31日</b>：お酒などの在庫を数えて金額にし、「期末棚卸高」に入力（翌年の期首棚卸高にも同じ金額）。</li>
+        <li><b>1月</b>：集計タブで年を選び、追加項目を入れて保存。集計表を印刷、CSVも書き出す。</li>
+        <li><b>決算書を作る</b>：転記表の数字を「青色申告決算書」の各欄へ写す。CSVを会計ソフトに取り込む方法でもよい。</li>
+        <li><b>確定申告書を作る</b>：決算書の所得金額を確定申告書へ。控除（基礎控除・社会保険料控除など）を入れる。</li>
+        <li><b>2月16日〜3月15日</b>：e-Tax（スマホ・パソコン）か税務署へ提出。</li>
+      </ol>
+      <p class="note">※ 青色申告特別控除は、簡易な記録で<b>10万円</b>、複式簿記＋e-Tax提出で<b>65万円</b>です。この帳簿の記録は10万円控除の土台になります。65万円を目指す場合は、CSVを会計ソフト（freee、マネーフォワード等）に取り込んで複式簿記にし、貸借対照表も作る必要があります。迷ったら税務署の無料相談か税理士へ。</p>
     </div>
     <div class="card no-print">
       <button class="btn" onclick="window.print()">集計表を印刷する</button>
@@ -425,16 +458,58 @@
       return '<tr><td>' + (i+1) + '月</td><td>' + fmt(mm.uriage) + '</td><td>' + fmt(mm.shiire) + '</td><td>' + fmt(mm.keihi) + '</td><td>' + fmt(mm.uriage - mm.shiire - mm.keihi) + '</td></tr>';
     }).join('') + '<tr class="total"><td>合計</td><td>' + fmt(tot.uriage) + '</td><td>' + fmt(tot.shiire) + '</td><td>' + fmt(tot.keihi) + '</td><td>' + fmt(tot.uriage - tot.shiire - tot.keihi) + '</td></tr>';
 
+    var ex = loadExtra(year);
+    fillExtra(ex);
+    var cogs = ex.opening + tot.shiire - ex.closing;
+    var keihiTotal = tot.keihi + ex.depr;
+    var income = tot.uriage - cogs - keihiTotal - ex.family;
     var rows = '';
     rows += '<tr><td>売上（収入）金額</td><td>' + fmt(tot.uriage) + ' 円</td></tr>';
+    rows += '<tr><td>期首棚卸高</td><td>' + fmt(ex.opening) + ' 円</td></tr>';
     rows += '<tr><td>仕入金額</td><td>' + fmt(tot.shiire) + ' 円</td></tr>';
-    rows += '<tr><td>差引金額（売上−仕入）</td><td>' + fmt(tot.uriage - tot.shiire) + ' 円</td></tr>';
+    rows += '<tr><td>期末棚卸高</td><td>' + fmt(ex.closing) + ' 円</td></tr>';
+    rows += '<tr><td>売上原価（期首＋仕入−期末）</td><td>' + fmt(cogs) + ' 円</td></tr>';
+    rows += '<tr><td>差引金額（売上−売上原価）</td><td>' + fmt(tot.uriage - cogs) + ' 円</td></tr>';
     Object.keys(kamokuSums).sort().forEach(function(k){
       rows += '<tr><td>経費：' + escapeHtml(k) + '</td><td>' + fmt(kamokuSums[k]) + ' 円</td></tr>';
     });
-    rows += '<tr><td>経費 合計</td><td>' + fmt(tot.keihi) + ' 円</td></tr>';
-    rows += '<tr class="total"><td>所得金額の目安（差引−経費）</td><td>' + fmt(tot.uriage - tot.shiire - tot.keihi) + ' 円</td></tr>';
+    if(ex.depr > 0) rows += '<tr><td>経費：減価償却費</td><td>' + fmt(ex.depr) + ' 円</td></tr>';
+    rows += '<tr><td>経費 合計</td><td>' + fmt(keihiTotal) + ' 円</td></tr>';
+    if(ex.family > 0) rows += '<tr><td>専従者給与</td><td>' + fmt(ex.family) + ' 円</td></tr>';
+    rows += '<tr class="total"><td>所得金額の目安（青色申告特別控除の前）</td><td>' + fmt(income) + ' 円</td></tr>';
     document.getElementById('annual-body').innerHTML = rows;
+  }
+
+  var EXTRA_KEY = 'kantan_choubo_extra_v1';
+  function loadExtra(year){
+    var all = {};
+    try{ all = JSON.parse(localStorage.getItem(EXTRA_KEY)) || {}; }catch(e){}
+    var ex = all[year] || {};
+    return { opening: ex.opening||0, closing: ex.closing||0, depr: ex.depr||0, family: ex.family||0 };
+  }
+  function fillExtra(ex){
+    document.getElementById('ex-opening').value = ex.opening ? fmt(ex.opening) : '';
+    document.getElementById('ex-closing').value = ex.closing ? fmt(ex.closing) : '';
+    document.getElementById('ex-depr').value = ex.depr ? fmt(ex.depr) : '';
+    document.getElementById('ex-family').value = ex.family ? fmt(ex.family) : '';
+  }
+  function extraValue(id){
+    var digits = document.getElementById(id).value.replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : 0;
+  }
+  function saveExtra(){
+    var year = document.getElementById('sum-year').value;
+    var all = {};
+    try{ all = JSON.parse(localStorage.getItem(EXTRA_KEY)) || {}; }catch(e){}
+    all[year] = {
+      opening: extraValue('ex-opening'),
+      closing: extraValue('ex-closing'),
+      depr: extraValue('ex-depr'),
+      family: extraValue('ex-family')
+    };
+    localStorage.setItem(EXTRA_KEY, JSON.stringify(all));
+    renderSummary();
+    alert(year + '年の追加項目を保存しました');
   }
 
   function download(filename, content, mime){
