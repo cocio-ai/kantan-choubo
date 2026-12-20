@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WAVE帳簿</title>
+<link rel="apple-touch-icon" href="https://cocio-ai.github.io/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="https://cocio-ai.github.io/apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#F4F6FA; --card:#FFFFFF; --ink:#16233C; --sub:#5A6B84;
+    --accent:#1F3A5F; --accent2:#2C5282;
+    --uriage:#256B43; --shiire:#A64A14; --keihi:#3D4F7A;
+    --line:#D3DCE8; --danger:#B03024;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:20px;line-height:1.5;}
+  header{background:linear-gradient(135deg,#16283F,#1F3A5F);color:#EAF0F8;padding:20px 16px 16px;text-align:center;}
+  header h1{margin:0;font-size:30px;letter-spacing:3px;}
+  header p{margin:4px 0 0;font-size:16px;color:#B9C9DE;}
+  nav{display:flex;background:var(--card);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:10;}
+  nav button{flex:1;padding:18px 0;font-size:21px;font-weight:bold;background:none;border:none;color:var(--sub);cursor:pointer;}
+  nav button.active{color:var(--accent);border-bottom:5px solid var(--accent);}
+  main{max-width:720px;margin:0 auto;padding:16px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 2px 6px rgba(22,40,63,.06);}
+  label{display:block;font-size:18px;font-weight:bold;color:var(--sub);margin:0 0 10px;}
+  input[type="date"],input[type="text"],select{width:100%;max-width:100%;min-width:0;height:64px;font-size:24px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:#FDFEFF;color:var(--ink);}
+  input[type="date"]{-webkit-appearance:none;appearance:none;text-align:left;}
+  input[type="text"].amount{width:100%;height:84px;font-size:44px;font-weight:bold;text-align:right;padding:0 18px;border:3px solid var(--line);border-radius:12px;background:#FDFEFF;color:var(--ink);}
+  .field{margin-bottom:24px;}
+  .type-row{display:flex;gap:10px;}
+  .type-btn{flex:1;padding:26px 0;font-size:28px;font-weight:bold;border:3px solid var(--line);border-radius:16px;background:#FDFEFF;color:var(--sub);cursor:pointer;}
+  .type-btn.sel-uriage{background:var(--uriage);border-color:var(--uriage);color:#fff;}
+  .type-btn.sel-shiire{background:var(--shiire);border-color:var(--shiire);color:#fff;}
+  .type-btn.sel-keihi{background:var(--keihi);border-color:var(--keihi);color:#fff;}
+  .kamoku-grid{display:flex;flex-wrap:wrap;gap:10px;}
+  .kamoku-btn{padding:16px 20px;font-size:21px;font-weight:bold;border:3px solid var(--line);border-radius:14px;background:#FDFEFF;color:var(--sub);cursor:pointer;}
+  .kamoku-btn.sel{background:var(--keihi);border-color:var(--keihi);color:#fff;}
+  .save-btn{width:100%;padding:26px 0;font-size:30px;font-weight:bold;border:none;border-radius:16px;background:var(--accent);color:#fff;cursor:pointer;}
+  .save-btn:active{background:var(--accent2);}
+  .month-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;}
+  .month-nav button{height:60px;padding:0 18px;font-size:19px;font-weight:bold;border:2px solid var(--line);border-radius:14px;background:#FDFEFF;color:var(--ink);cursor:pointer;}
+  .month-nav .ym{font-size:27px;font-weight:bold;}
+  .sum-row{display:flex;gap:10px;margin-bottom:18px;}
+  .sum-box{flex:1;text-align:center;border-radius:14px;padding:16px 4px;color:#fff;}
+  .sum-box .t{font-size:16px;}
+  .sum-box .v{font-size:25px;font-weight:bold;}
+  .bg-uriage{background:var(--uriage);} .bg-shiire{background:var(--shiire);} .bg-keihi{background:var(--keihi);} .bg-rieki{background:var(--accent);}
+  table{width:100%;border-collapse:collapse;font-size:19px;}
+  th,td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:right;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--sub);font-size:16px;}
+  tr.total td{font-weight:bold;border-top:3px solid var(--accent);background:#EAF0F8;}
+  .rec{display:flex;align-items:center;gap:10px;padding:14px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+  .rec .badge{flex:0 0 auto;font-size:16px;font-weight:bold;color:#fff;border-radius:8px;padding:6px 12px;}
+  .rec .info{flex:1;min-width:120px;}
+  .rec .info .d{font-size:16px;color:var(--sub);}
+  .rec .info .m{font-size:18px;}
+  .rec .amt{font-size:24px;font-weight:bold;white-space:nowrap;}
+  .rec .ops{display:flex;gap:8px;}
+  .rec .ops button{height:52px;padding:0 18px;font-size:18px;font-weight:bold;border:2px solid var(--line);border-radius:12px;background:#FDFEFF;color:var(--ink);cursor:pointer;}
+  .rec .ops button.del{color:var(--danger);border-color:var(--danger);}
+  .empty{text-align:center;color:var(--sub);padding:32px 0;font-size:20px;}
+  .btn{width:100%;padding:22px 0;font-size:22px;font-weight:bold;border:2px solid var(--accent);border-radius:14px;background:#FDFEFF;color:var(--accent);cursor:pointer;margin-bottom:14px;}
+  .btn.danger{border-color:var(--danger);color:var(--danger);}
+  .note{font-size:16px;color:var(--sub);line-height:1.8;}
+  h2{font-size:23px;margin:0 0 16px;}
+  .hidden{display:none;}
+  #overlay{display:none;position:fixed;inset:0;background:rgba(22,35,60,.55);z-index:50;align-items:center;justify-content:center;padding:24px;}
+  #overlay.show{display:flex;}
+  .overlay-box{background:#fff;border-radius:20px;padding:36px 28px;text-align:center;max-width:480px;width:100%;}
+  .overlay-box .check{font-size:64px;color:var(--uriage);line-height:1;}
+  .overlay-box .title{font-size:30px;font-weight:bold;margin:12px 0 6px;}
+  .overlay-box .detail{font-size:23px;color:var(--sub);margin-bottom:26px;}
+  .overlay-box .ok-btn{width:100%;padding:22px 0;font-size:26px;font-weight:bold;border:none;border-radius:14px;background:var(--uriage);color:#fff;cursor:pointer;margin-bottom:12px;}
+  .overlay-box .undo-btn{width:100%;padding:18px 0;font-size:20px;font-weight:bold;border:2px solid var(--line);border-radius:14px;background:#FDFEFF;color:var(--ink);cursor:pointer;}
+  @media print{
+    header,nav,.no-print,#overlay{display:none !important;}
+    body{background:#fff;font-size:14px;}
+    main{max-width:none;padding:0;}
+    .card{border:none;box-shadow:none;padding:8px 0;}
+    .print-title{display:block !important;text-align:center;font-size:20px;font-weight:bold;margin-bottom:12px;}
+  }
+  .print-title{display:none;}
+  #lock{display:none;position:fixed;inset:0;background:var(--bg);z-index:60;align-items:center;justify-content:center;padding:24px;}
+  #lock.show{display:flex;}
+  .lock-box{text-align:center;max-width:420px;width:100%;}
+  .lock-box .title{font-size:28px;font-weight:bold;margin-bottom:8px;}
+  .lock-box .sub{font-size:18px;color:var(--sub);margin-bottom:24px;}
+  .lock-box input{width:100%;height:80px;font-size:40px;font-weight:bold;text-align:center;letter-spacing:12px;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);margin-bottom:16px;}
+  .lock-box .unlock-btn{width:100%;padding:24px 0;font-size:26px;font-weight:bold;border:none;border-radius:14px;background:var(--accent);color:#fff;cursor:pointer;}
+  .lock-box .err{display:none;color:var(--danger);font-size:18px;font-weight:bold;margin-top:14px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>WAVE帳簿</h1>
+  <p>スナック WAVE 専用</p>
+</header>
+<nav>
+  <button id="tab-input" class="active" onclick="showTab('input')">入力</button>
+  <button id="tab-list" onclick="showTab('list')">一覧</button>
+  <button id="tab-summary" onclick="showTab('summary')">集計</button>
+  <button id="tab-settings" onclick="showTab('settings')">設定</button>
+</nav>
+<main>
+
+  <!-- 入力 -->
+  <section id="sec-input">
+    <div class="card">
+      <div class="field">
+        <label>① 日付（今日が入っています）</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="field">
+        <label>② どれですか？</label>
+        <div class="type-row">
+          <button type="button" class="type-btn" id="btn-uriage" onclick="setType('uriage')">売上</button>
+          <button type="button" class="type-btn" id="btn-shiire" onclick="setType('shiire')">仕入れ</button>
+          <button type="button" class="type-btn" id="btn-keihi" onclick="setType('keihi')">経費</button>
+        </div>
+      </div>
+      <div class="field hidden" id="kamoku-field">
+        <label>経費の種類は？</label>
+        <div class="kamoku-grid" id="kamoku-grid"></div>
+      </div>
+      <div class="field">
+        <label>③ 金額（円）</label>
+        <input type="text" class="amount" id="f-amount" inputmode="numeric" placeholder="0" oninput="formatAmount(this)">
+      </div>
+      <div class="field">
+        <label>メモ（書かなくても大丈夫です）</label>
+        <input type="text" id="f-memo" placeholder="例：金曜の売上、酒屋の仕入れ">
+      </div>
+      <button class="save-btn" id="save-btn" onclick="saveRecord()">保存する</button>
+    </div>
+  </section>
+
+  <!-- 一覧 -->
+  <section id="sec-list" class="hidden">
+    <div class="card">
+      <div class="month-nav">
+        <button onclick="moveMonth(-1)">◀ 前の月</button>
+        <div class="ym" id="list-ym"></div>
+        <button onclick="moveMonth(1)">次の月 ▶</button>
+      </div>
+      <div class="sum-row">
+        <div class="sum-box bg-uriage"><div class="t">売上</div><div class="v" id="m-uriage">0</div></div>
+        <div class="sum-box bg-shiire"><div class="t">仕入れ</div><div class="v" id="m-shiire">0</div></div>
+        <div class="sum-box bg-keihi"><div class="t">経費</div><div class="v" id="m-keihi">0</div></div>
+        <div class="sum-box bg-rieki"><div class="t">利益</div><div class="v" id="m-rieki">0</div></div>
+      </div>
+      <div id="rec-list"></div>
+    </div>
+  </section>
+
+  <!-- 集計 -->
+  <section id="sec-summary" class="hidden">
+    <div class="card no-print">
+      <label>集計する年</label>
+      <select id="sum-year" onchange="renderSummary()"></select>
+    </div>
+    <div class="card">
+      <div class="print-title" id="print-title"></div>
+      <h2>月別集計</h2>
+      <table>
+        <thead><tr><th>月</th><th>売上</th><th>仕入れ</th><th>経費</th><th>利益</th></tr></thead>
+        <tbody id="monthly-body"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>青色申告決算書 転記用（年間）</h2>
+      <table>
+        <tbody id="annual-body"></tbody>
+      </table>
+      <p class="note">※ 決算書の「売上（収入）金額」「仕入金額」「経費」各欄へ転記するための集計です。減価償却費・専従者給与などは含まれていません。</p>
+    </div>
+    <div class="card no-print">
+      <button class="btn" onclick="window.print()">集計表を印刷する</button>
+      <button class="btn" onclick="exportCSV()">CSVを書き出す（会計ソフト・Excel用）</button>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="sec-settings" class="hidden">
+    <div class="card">
+      <h2>暗証番号（PIN）</h2>
+      <p class="note">記録はこの端末の中だけに保存され、外に送られることはありません。暗証番号を設定すると、開くときに番号が必要になります。</p>
+      <div id="pin-status" class="note" style="font-weight:bold;margin-bottom:12px;"></div>
+      <button class="btn" onclick="setPin()">暗証番号を設定・変更する</button>
+      <button class="btn" onclick="removePin()">暗証番号を解除する</button>
+      <button class="btn" onclick="lockNow()">今すぐロックする</button>
+    </div>
+    <div class="card">
+      <h2>バックアップ</h2>
+      <p class="note">記録はこの端末の中に保存されています。端末の故障や買い替えに備えて、ときどきバックアップを書き出して保管してください。</p>
+      <button class="btn" onclick="exportBackup()">バックアップを書き出す</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">バックアップを読み込む</button>
+      <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackup(event)">
+    </div>
+    <div class="card">
+      <h2>データの消去</h2>
+      <button class="btn danger" onclick="clearAll()">すべての記録を消す</button>
+    </div>
+  </section>
+
+</main>
+
+<div id="lock">
+  <div class="lock-box">
+    <div class="title">WAVE帳簿</div>
+    <div class="sub">暗証番号（4桁）を入れてください</div>
+    <input type="password" id="lock-pin" inputmode="numeric" maxlength="4" placeholder="••••">
+    <button class="unlock-btn" onclick="tryUnlock()">開く</button>
+    <div class="err" id="lock-err">暗証番号が違います</div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="overlay-box">
+    <div class="check">✓</div>
+    <div class="title">保存しました</div>
+    <div class="detail" id="overlay-detail"></div>
+    <button class="ok-btn" onclick="closeOverlay()">OK</button>
+    <button class="undo-btn" onclick="undoSave()">間違えたので取り消す</button>
+  </div>
+</div>
+
+<script>
+  var KEY = 'kantan_choubo_v1';
+  var TYPE_LABEL = { uriage:'売上', shiire:'仕入れ', keihi:'経費' };
+  var KAMOKU = ['地代家賃','水道光熱費','通信費','消耗品費','接待交際費','広告宣伝費','旅費交通費','修繕費','保険料','租税公課','雑費'];
+  var currentType = 'uriage';
+  var currentKamoku = KAMOKU[0];
+  var editingId = null;
+  var lastSavedId = null;
+  var listCursor = new Date(); listCursor.setDate(1);
+
+  function load(){
+    try{ return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch(e){ return []; }
+  }
+  function store(records){ localStorage.setItem(KEY, JSON.stringify(records)); }
+  function fmt(n){ return n.toLocaleString('ja-JP'); }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function showTab(name){
+    ['input','list','summary','settings'].forEach(function(t){
+      document.getElementById('sec-'+t).classList.toggle('hidden', t !== name);
+      document.getElementById('tab-'+t).classList.toggle('active', t === name);
+    });
+    if(name === 'list') renderList();
+    if(name === 'summary') renderSummary();
+  }
+
+  function setType(type){
+    currentType = type;
+    ['uriage','shiire','keihi'].forEach(function(t){
+      var btn = document.getElementById('btn-'+t);
+      btn.className = 'type-btn' + (t === type ? ' sel-'+t : '');
+      btn.textContent = (t === type ? '✓ ' : '') + TYPE_LABEL[t];
+    });
+    document.getElementById('kamoku-field').classList.toggle('hidden', type !== 'keihi');
+  }
+
+  function renderKamoku(){
+    document.getElementById('kamoku-grid').innerHTML = KAMOKU.map(function(k){
+      return '<button type="button" class="kamoku-btn' + (k === currentKamoku ? ' sel' : '') + '" onclick="setKamoku(\'' + k + '\')">' + k + '</button>';
+    }).join('');
+  }
+  function setKamoku(k){ currentKamoku = k; renderKamoku(); }
+
+  function formatAmount(el){
+    var digits = el.value.replace(/[^0-9]/g, '');
+    el.value = digits ? fmt(parseInt(digits, 10)) : '';
+  }
+  function amountValue(){
+    var digits = document.getElementById('f-amount').value.replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : 0;
+  }
+
+  function saveRecord(){
+    var date = document.getElementById('f-date').value;
+    var amount = amountValue();
+    var memo = document.getElementById('f-memo').value.trim();
+    if(!date){ alert('日付を入れてください'); return; }
+    if(amount <= 0){ alert('金額を入れてください'); return; }
+    var records = load();
+    var rec = {
+      id: editingId || Date.now(),
+      date: date,
+      type: currentType,
+      kamoku: currentType === 'keihi' ? currentKamoku : '',
+      amount: amount,
+      memo: memo
+    };
+    if(editingId){
+      records = records.map(function(r){ return r.id === editingId ? rec : r; });
+    }else{
+      records.push(rec);
+    }
+    store(records);
+    lastSavedId = rec.id;
+    editingId = null;
+    document.getElementById('save-btn').textContent = '保存する';
+    document.getElementById('f-amount').value = '';
+    document.getElementById('f-memo').value = '';
+    var label = rec.type === 'keihi' ? '経費（' + rec.kamoku + '）' : TYPE_LABEL[rec.type];
+    var md = parseInt(rec.date.slice(5,7),10) + '月' + parseInt(rec.date.slice(8,10),10) + '日';
+    document.getElementById('overlay-detail').textContent = md + '　' + label + '　' + fmt(rec.amount) + '円';
+    document.getElementById('overlay').classList.add('show');
+  }
+
+  function closeOverlay(){
+    document.getElementById('overlay').classList.remove('show');
+  }
+  function undoSave(){
+    if(lastSavedId !== null){
+      store(load().filter(function(r){ return r.id !== lastSavedId; }));
+      lastSavedId = null;
+    }
+    closeOverlay();
+    alert('取り消しました');
+  }
+
+  function moveMonth(diff){
+    listCursor.setMonth(listCursor.getMonth() + diff);
+    renderList();
+  }
+
+  function renderList(){
+    var y = listCursor.getFullYear(), m = listCursor.getMonth() + 1;
+    document.getElementById('list-ym').textContent = y + '年' + m + '月';
+    var ym = y + '-' + String(m).padStart(2,'0');
+    var records = load().filter(function(r){ return r.date.slice(0,7) === ym; })
+                        .sort(function(a,b){ return a.date < b.date ? 1 : -1; });
+    var sums = { uriage:0, shiire:0, keihi:0 };
+    records.forEach(function(r){ sums[r.type] += r.amount; });
+    document.getElementById('m-uriage').textContent = fmt(sums.uriage);
+    document.getElementById('m-shiire').textContent = fmt(sums.shiire);
+    document.getElementById('m-keihi').textContent = fmt(sums.keihi);
+    document.getElementById('m-rieki').textContent = fmt(sums.uriage - sums.shiire - sums.keihi);
+
+    var box = document.getElementById('rec-list');
+    if(records.length === 0){
+      box.innerHTML = '<div class="empty">この月の記録はありません</div>';
+      return;
+    }
+    box.innerHTML = records.map(function(r){
+      var label = r.type === 'keihi' ? r.kamoku : TYPE_LABEL[r.type];
+      var day = parseInt(r.date.slice(8,10), 10) + '日';
+      return '<div class="rec">'
+        + '<span class="badge bg-' + r.type + '">' + label + '</span>'
+        + '<div class="info"><div class="d">' + day + '</div><div class="m">' + escapeHtml(r.memo || '') + '</div></div>'
+        + '<div class="amt">' + fmt(r.amount) + '円</div>'
+        + '<div class="ops"><button onclick="editRecord(' + r.id + ')">直す</button>'
+        + '<button class="del" onclick="deleteRecord(' + r.id + ')">消す</button></div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function editRecord(id){
+    var rec = load().filter(function(r){ return r.id === id; })[0];
+    if(!rec) return;
+    editingId = id;
+    document.getElementById('f-date').value = rec.date;
+    setType(rec.type);
+    if(rec.type === 'keihi'){ currentKamoku = rec.kamoku; renderKamoku(); }
+    document.getElementById('f-amount').value = fmt(rec.amount);
+    document.getElementById('f-memo').value = rec.memo || '';
+    document.getElementById('save-btn').textContent = '直して保存する';
+    showTab('input');
+    window.scrollTo(0,0);
+  }
+
+  function deleteRecord(id){
+    if(!confirm('この記録を消しますか？')) return;
+    store(load().filter(function(r){ return r.id !== id; }));
+    renderList();
+  }
+
+  function renderSummary(){
+    var records = load();
+    var years = {};
+    records.forEach(function(r){ years[r.date.slice(0,4)] = true; });
+    years[String(new Date().getFullYear())] = true;
+    var sel = document.getElementById('sum-year');
+    var current = sel.value || String(new Date().getFullYear());
+    sel.innerHTML = Object.keys(years).sort().reverse().map(function(y){
+      return '<option value="' + y + '"' + (y === current ? ' selected' : '') + '>' + y + '年</option>';
+    }).join('');
+    var year = sel.value;
+    document.getElementById('print-title').textContent = 'WAVE帳簿 集計表（' + year + '年）スナックWAVE';
+
+    var monthly = [];
+    for(var i=0;i<12;i++) monthly.push({ uriage:0, shiire:0, keihi:0 });
+    var kamokuSums = {};
+    records.forEach(function(r){
+      if(r.date.slice(0,4) !== year) return;
+      var m = parseInt(r.date.slice(5,7), 10) - 1;
+      monthly[m][r.type] += r.amount;
+      if(r.type === 'keihi') kamokuSums[r.kamoku] = (kamokuSums[r.kamoku] || 0) + r.amount;
+    });
+
+    var tot = { uriage:0, shiire:0, keihi:0 };
+    document.getElementById('monthly-body').innerHTML = monthly.map(function(mm, i){
+      tot.uriage += mm.uriage; tot.shiire += mm.shiire; tot.keihi += mm.keihi;
+      return '<tr><td>' + (i+1) + '月</td><td>' + fmt(mm.uriage) + '</td><td>' + fmt(mm.shiire) + '</td><td>' + fmt(mm.keihi) + '</td><td>' + fmt(mm.uriage - mm.shiire - mm.keihi) + '</td></tr>';
+    }).join('') + '<tr class="total"><td>合計</td><td>' + fmt(tot.uriage) + '</td><td>' + fmt(tot.shiire) + '</td><td>' + fmt(tot.keihi) + '</td><td>' + fmt(tot.uriage - tot.shiire - tot.keihi) + '</td></tr>';
+
+    var rows = '';
+    rows += '<tr><td>売上（収入）金額</td><td>' + fmt(tot.uriage) + ' 円</td></tr>';
+    rows += '<tr><td>仕入金額</td><td>' + fmt(tot.shiire) + ' 円</td></tr>';
+    rows += '<tr><td>差引金額（売上−仕入）</td><td>' + fmt(tot.uriage - tot.shiire) + ' 円</td></tr>';
+    Object.keys(kamokuSums).sort().forEach(function(k){
+      rows += '<tr><td>経費：' + k + '</td><td>' + fmt(kamokuSums[k]) + ' 円</td></tr>';
+    });
+    rows += '<tr><td>経費 合計</td><td>' + fmt(tot.keihi) + ' 円</td></tr>';
+    rows += '<tr class="total"><td>所得金額の目安（差引−経費）</td><td>' + fmt(tot.uriage - tot.shiire - tot.keihi) + ' 円</td></tr>';
+    document.getElementById('annual-body').innerHTML = rows;
+  }
+
+  function download(filename, content, mime){
+    var blob = new Blob([content], { type: mime });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function exportCSV(){
+    var records = load().sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+    var lines = ['日付,区分,科目,金額,メモ'];
+    records.forEach(function(r){
+      var memo = '"' + (r.memo || '').replace(/"/g,'""') + '"';
+      lines.push([r.date, TYPE_LABEL[r.type], r.kamoku || '', r.amount, memo].join(','));
+    });
+    download('kantan-choubo.csv', '﻿' + lines.join('\r\n'), 'text/csv');
+  }
+
+  function exportBackup(){
+    download('kantan-choubo-backup-' + todayStr() + '.json', JSON.stringify(load(), null, 2), 'application/json');
+  }
+
+  function importBackup(event){
+    var file = event.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(reader.result);
+        if(!Array.isArray(data)) throw new Error('形式が違います');
+        if(!confirm(data.length + '件の記録を読み込みます。今の記録は置き換わります。よろしいですか？')) return;
+        store(data);
+        alert('読み込みました');
+        renderList();
+      }catch(e){
+        alert('読み込めませんでした。バックアップファイルか確認してください。');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  function clearAll(){
+    if(!confirm('すべての記録を消します。本当によろしいですか？')) return;
+    if(!confirm('元に戻せません。バックアップは取りましたか？')) return;
+    store([]);
+    renderList();
+    alert('消しました');
+  }
+
+  var PIN_KEY = 'kantan_choubo_pin';
+  function hashPin(pin){
+    var h = 0;
+    for(var i=0;i<pin.length;i++){ h = ((h << 5) - h + pin.charCodeAt(i)) | 0; }
+    return 'h' + h;
+  }
+  function pinIsSet(){ return !!localStorage.getItem(PIN_KEY); }
+  function renderPinStatus(){
+    document.getElementById('pin-status').textContent = pinIsSet() ? '現在：暗証番号が設定されています' : '現在：暗証番号は設定されていません';
+  }
+  function setPin(){
+    var pin = prompt('新しい暗証番号（数字4桁）を入れてください');
+    if(pin === null) return;
+    if(!/^\d{4}$/.test(pin)){ alert('数字4桁で入れてください'); return; }
+    var pin2 = prompt('確認のため、もう一度入れてください');
+    if(pin !== pin2){ alert('番号が一致しませんでした'); return; }
+    localStorage.setItem(PIN_KEY, hashPin(pin));
+    sessionStorage.setItem('kantan_unlocked', '1');
+    renderPinStatus();
+    alert('暗証番号を設定しました');
+  }
+  function removePin(){
+    if(!pinIsSet()){ alert('暗証番号は設定されていません'); return; }
+    var pin = prompt('今の暗証番号を入れてください');
+    if(pin === null) return;
+    if(hashPin(pin) !== localStorage.getItem(PIN_KEY)){ alert('暗証番号が違います'); return; }
+    localStorage.removeItem(PIN_KEY);
+    renderPinStatus();
+    alert('暗証番号を解除しました');
+  }
+  function lockNow(){
+    if(!pinIsSet()){ alert('先に暗証番号を設定してください'); return; }
+    sessionStorage.removeItem('kantan_unlocked');
+    showLock();
+  }
+  function showLock(){
+    document.getElementById('lock').classList.add('show');
+    document.getElementById('lock-pin').value = '';
+    document.getElementById('lock-err').style.display = 'none';
+  }
+  function tryUnlock(){
+    var pin = document.getElementById('lock-pin').value;
+    if(hashPin(pin) === localStorage.getItem(PIN_KEY)){
+      sessionStorage.setItem('kantan_unlocked', '1');
+      document.getElementById('lock').classList.remove('show');
+    }else{
+      document.getElementById('lock-err').style.display = 'block';
+      document.getElementById('lock-pin').value = '';
+    }
+  }
+  document.getElementById('lock-pin').addEventListener('keydown', function(e){
+    if(e.key === 'Enter') tryUnlock();
+  });
+
+  document.getElementById('f-date').value = todayStr();
+  renderKamoku();
+  setType('uriage');
+  if(!localStorage.getItem('kantan_choubo_pin_init')){
+    localStorage.setItem(PIN_KEY, hashPin('1234'));
+    localStorage.setItem('kantan_choubo_pin_init', '1');
+  }
+  renderPinStatus();
+  if(pinIsSet() && !sessionStorage.getItem('kantan_unlocked')) showLock();
+</script>
+</body>
+</html>
