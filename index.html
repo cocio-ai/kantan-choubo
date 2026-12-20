@@ -194,6 +194,7 @@
     <div class="card">
       <h2>バックアップ</h2>
       <p class="note">記録はこの端末の中に保存されています。端末の故障や買い替えに備えて、ときどきバックアップを書き出して保管してください。</p>
+      <div id="backup-status" class="note" style="font-weight:bold;margin-bottom:12px;"></div>
       <button class="btn" onclick="exportBackup()">バックアップを書き出す</button>
       <button class="btn" onclick="document.getElementById('import-file').click()">バックアップを読み込む</button>
       <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackup(event)">
@@ -229,11 +230,12 @@
 <script>
   var KEY = 'kantan_choubo_v1';
   var TYPE_LABEL = { uriage:'売上', shiire:'仕入れ', keihi:'経費' };
-  var KAMOKU = ['地代家賃','水道光熱費','通信費','消耗品費','接待交際費','広告宣伝費','旅費交通費','修繕費','保険料','租税公課','雑費'];
+  var KAMOKU = ['地代家賃','水道光熱費','給料賃金','通信費','消耗品費','接待交際費','広告宣伝費','旅費交通費','修繕費','損害保険料','租税公課','福利厚生費','雑費'];
   var currentType = 'uriage';
   var currentKamoku = KAMOKU[0];
   var editingId = null;
   var lastSavedId = null;
+  var lastSavedPrev = null;
   var listCursor = new Date(); listCursor.setDate(1);
 
   function load(){
@@ -297,7 +299,9 @@
       amount: amount,
       memo: memo
     };
+    lastSavedPrev = null;
     if(editingId){
+      lastSavedPrev = records.filter(function(r){ return r.id === editingId; })[0] || null;
       records = records.map(function(r){ return r.id === editingId ? rec : r; });
     }else{
       records.push(rec);
@@ -319,8 +323,14 @@
   }
   function undoSave(){
     if(lastSavedId !== null){
-      store(load().filter(function(r){ return r.id !== lastSavedId; }));
+      if(lastSavedPrev){
+        var prev = lastSavedPrev;
+        store(load().map(function(r){ return r.id === prev.id ? prev : r; }));
+      }else{
+        store(load().filter(function(r){ return r.id !== lastSavedId; }));
+      }
       lastSavedId = null;
+      lastSavedPrev = null;
     }
     closeOverlay();
     alert('取り消しました');
@@ -420,7 +430,7 @@
     rows += '<tr><td>仕入金額</td><td>' + fmt(tot.shiire) + ' 円</td></tr>';
     rows += '<tr><td>差引金額（売上−仕入）</td><td>' + fmt(tot.uriage - tot.shiire) + ' 円</td></tr>';
     Object.keys(kamokuSums).sort().forEach(function(k){
-      rows += '<tr><td>経費：' + k + '</td><td>' + fmt(kamokuSums[k]) + ' 円</td></tr>';
+      rows += '<tr><td>経費：' + escapeHtml(k) + '</td><td>' + fmt(kamokuSums[k]) + ' 円</td></tr>';
     });
     rows += '<tr><td>経費 合計</td><td>' + fmt(tot.keihi) + ' 円</td></tr>';
     rows += '<tr class="total"><td>所得金額の目安（差引−経費）</td><td>' + fmt(tot.uriage - tot.shiire - tot.keihi) + ' 円</td></tr>';
@@ -443,11 +453,20 @@
       var memo = '"' + (r.memo || '').replace(/"/g,'""') + '"';
       lines.push([r.date, TYPE_LABEL[r.type], r.kamoku || '', r.amount, memo].join(','));
     });
-    download('kantan-choubo.csv', '﻿' + lines.join('\r\n'), 'text/csv');
+    download('wave-choubo.csv', '﻿' + lines.join('\r\n'), 'text/csv');
   }
 
+  var BACKUP_KEY = 'kantan_choubo_last_backup';
+  function renderBackupStatus(){
+    var el = document.getElementById('backup-status');
+    if(!el) return;
+    var last = localStorage.getItem(BACKUP_KEY);
+    el.textContent = last ? '最後にバックアップした日：' + last : 'まだバックアップしていません';
+  }
   function exportBackup(){
-    download('kantan-choubo-backup-' + todayStr() + '.json', JSON.stringify(load(), null, 2), 'application/json');
+    download('wave-choubo-backup-' + todayStr() + '.json', JSON.stringify(load(), null, 2), 'application/json');
+    localStorage.setItem(BACKUP_KEY, todayStr());
+    renderBackupStatus();
   }
 
   function importBackup(event){
@@ -458,6 +477,12 @@
       try{
         var data = JSON.parse(reader.result);
         if(!Array.isArray(data)) throw new Error('形式が違います');
+        var valid = data.every(function(r){
+          return r && /^\d{4}-\d{2}-\d{2}$/.test(r.date || '')
+            && ['uriage','shiire','keihi'].indexOf(r.type) >= 0
+            && typeof r.amount === 'number' && isFinite(r.amount);
+        });
+        if(!valid) throw new Error('形式が違います');
         if(!confirm(data.length + '件の記録を読み込みます。今の記録は置き換わります。よろしいですか？')) return;
         store(data);
         alert('読み込みました');
@@ -540,6 +565,7 @@
     localStorage.setItem('kantan_choubo_pin_init', '1');
   }
   renderPinStatus();
+  renderBackupStatus();
   if(pinIsSet() && !sessionStorage.getItem('kantan_unlocked')) showLock();
 </script>
 </body>
